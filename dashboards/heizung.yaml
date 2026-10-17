@@ -762,6 +762,20 @@ views:
             icon: mdi:water-pump
             name: Ladepumpe M18
             type: tile
+          - color: green
+            entity: sensor.dimplex_wp_sg_ready_modus
+            grid_options:
+              columns: 6
+            icon: mdi:solar-power-variant
+            name: Smart Grid
+            type: tile
+          - color: grey
+            entity: sensor.dimplex_wp_warmwasser_max_raw
+            grid_options:
+              columns: 6
+            icon: mdi:thermometer-high
+            name: Boost-Ziel (WW-Max)
+            type: tile
         type: grid
       - cards:
           - heading: Steuerung
@@ -787,6 +801,14 @@ views:
             icon: mdi:fire
             name: Boost
             type: tile
+          - entity: input_select.dimplex_warmwasser_boost_methode
+            features:
+              - type: select-options
+            grid_options:
+              columns: 12
+            icon: mdi:swap-horizontal
+            name: Boost-Methode
+            type: tile
           - entity: input_number.dimplex_warmwasser_normal
             features:
               - style: buttons
@@ -803,7 +825,7 @@ views:
             grid_options:
               columns: 12
             icon: mdi:water-plus
-            name: Boost-Temperatur
+            name: Boost-Temperatur (nur Methode Sollwert)
             type: tile
         type: grid
       - cards:

@@ -27,7 +27,8 @@ Weitere Ansichten: [Bilder](#bilder)
   → [`packages/dimplex_modbus.yaml`](packages/dimplex_modbus.yaml),
   [`docs/modbus-register.md`](docs/modbus-register.md)
 - **Auswertung und Steuerung**: Wärmemengen aus den dreiteiligen Zählerregistern, COP, Status im
-  Klartext, Betriebsmodus, Warmwasser-Sollwert mit Boost, Heizkurve (Endpunkt und
+  Klartext, Betriebsmodus, Warmwasser-Sollwert mit Boost (wahlweise über Smart Grid, damit er
+  auch in Warmwasser-Sperrzeiten wirkt, siehe [`docs/warmwasser-boost.md`](docs/warmwasser-boost.md)), Heizkurve (Endpunkt und
   Parallelverschiebung) mit Rücklesekontrolle, Störmeldung aufs Handy.
   → [`packages/dimplex_steuerung.yaml`](packages/dimplex_steuerung.yaml)
 - **Helfer und Überwachung**: Klartext zu Sperr-, Stör- und Sensorfehlercodes, Verdichterstarts

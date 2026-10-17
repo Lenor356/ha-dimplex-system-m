@@ -21,7 +21,7 @@
 #   - Grenzen der Heizkurven-Helfer (min/max) passend zur eigenen Anlage.
 #
 # ACHTUNG: Die Skripte und Automationen SCHREIBEN in die Wärmepumpe
-# (Register 5015, 5036, 5038, 5047, 5065). Getestet an einer Dimplex
+# (Register 5015, 5036, 5038, 5047, 5065, 5167). Getestet an einer Dimplex
 # System M, Software M3.15. Bei anderen Geräten oder Softwareständen erst
 # die Register prüfen (siehe docs/modbus-register.md).
 ###############################################################################
@@ -367,6 +367,47 @@ script:
           address: 5047
           value: "{{ temperatur | int(44) }}"
 
+  # Smart-Grid-Zustand vorgeben (Register 5167, Dimplex-EMS-Schnittstelle).
+  # 0 = Hardware-Eingänge/gelb (normal), 11 = grün, 12 = rot.
+  dimplex_smart_grid_setzen:
+    alias: "Dimplex Smart Grid setzen"
+    mode: queued
+    fields:
+      stufe:
+        description: "0 = normal, 11 = grün, 12 = rot"
+        example: "11"
+    sequence:
+      - action: modbus.write_register
+        data:
+          hub: dimplex_wp
+          slave: 1
+          address: 5167
+          value: "{{ stufe | int(0) }}"
+
+  # Warmwasser-Boost per Smart Grid "grün".
+  # Der WPM setzt 5167 nach spätestens 60 s selbst auf 0 zurück. Darum wird
+  # "grün" alle 30 s neu geschrieben, solange der Boost-Schalter an ist.
+  # Ein HA-Neustart beendet die Schleife; der WPM fällt dann von selbst auf
+  # normal zurück. restart: ein erneuter Start ersetzt einen laufenden Lauf.
+  dimplex_warmwasser_boost_smartgrid:
+    alias: "Dimplex Warmwasser Boost (Smart Grid)"
+    mode: restart
+    sequence:
+      - repeat:
+          while:
+            - condition: state
+              entity_id: input_boolean.dimplex_warmwasser_boost
+              state: "on"
+          sequence:
+            - action: script.dimplex_smart_grid_setzen
+              data:
+                stufe: 11
+            - delay:
+                seconds: 30
+      - action: script.dimplex_smart_grid_setzen
+        data:
+          stufe: 0
+
 input_number:
   dimplex_hk1_heizkurve_endpunkt:
     name: "Dimplex HK1 Heizkurve Endpunkt"
@@ -483,6 +524,8 @@ automation:
           value: "{{ states('sensor.dimplex_wp_temperatur_warmwasser_soll_lesen') | int(44) }}"
 
   # --- Boost EIN ---
+  # Zwei Methoden, Auswahl über input_select.dimplex_warmwasser_boost_methode
+  # (Hintergrund: docs/warmwasser-boost.md).
   - id: dimplex_warmwasser_boost_ein
     alias: "Dimplex: Warmwasser Boost ein"
     mode: single
@@ -491,20 +534,41 @@ automation:
         entity_id: input_boolean.dimplex_warmwasser_boost
         to: "on"
     action:
-      - action: input_number.set_value
-        target:
-          entity_id: input_number.dimplex_warmwasser_soll_steuerung
-        data:
-          value: "{{ states('input_number.dimplex_warmwasser_boost_temp') | float(60) }}"
-      - action: persistent_notification.create
-        data:
-          title: "Dimplex Wärmepumpe"
-          message: >
-            Warmwasser Boost aktiv:
-            {{ states('input_number.dimplex_warmwasser_boost_temp') }} °C für 2 Stunden
+      - choose:
+          # Smart Grid: hebt auch eine Warmwasser-Sperre auf, Ziel = 5048
+          - conditions:
+              - condition: state
+                entity_id: input_select.dimplex_warmwasser_boost_methode
+                state: "Smart Grid"
+            sequence:
+              - action: script.turn_on
+                target:
+                  entity_id: script.dimplex_warmwasser_boost_smartgrid
+              - action: persistent_notification.create
+                data:
+                  title: "Dimplex Wärmepumpe"
+                  message: >
+                    Warmwasser Boost aktiv (Smart Grid grün):
+                    lädt bis {{ states('sensor.dimplex_wp_warmwasser_max_raw') }} °C,
+                    höchstens 2 Stunden
+        # Ursprüngliche Methode: Sollwert 5047 hochsetzen
+        default:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.dimplex_warmwasser_soll_steuerung
+            data:
+              value: "{{ states('input_number.dimplex_warmwasser_boost_temp') | float(60) }}"
+          - action: persistent_notification.create
+            data:
+              title: "Dimplex Wärmepumpe"
+              message: >
+                Warmwasser Boost aktiv:
+                {{ states('input_number.dimplex_warmwasser_boost_temp') }} °C für 2 Stunden
 
   # --- Boost AUS ---
-  # Greift bei jedem Ausschalten: manuell, per Zeitlimit oder nach Neustart.
+  # Greift bei jedem Ausschalten: manuell, Ziel erreicht, Zeitlimit oder
+  # Neustart. Räumt beide Methoden auf, unabhängig von der Auswahl - so
+  # bleibt nichts hängen, wenn die Methode während eines Boosts wechselt.
   - id: dimplex_warmwasser_boost_aus
     alias: "Dimplex: Warmwasser Boost aus"
     mode: single
@@ -514,6 +578,14 @@ automation:
         to: "off"
         from: "on"
     action:
+      # Smart Grid: Schleife beenden, sofort zurück auf normal
+      - action: script.turn_off
+        target:
+          entity_id: script.dimplex_warmwasser_boost_smartgrid
+      - action: script.dimplex_smart_grid_setzen
+        data:
+          stufe: 0
+      # Sollwert-Methode: zurück auf Normaltemperatur
       - action: input_number.set_value
         target:
           entity_id: input_number.dimplex_warmwasser_soll_steuerung
@@ -523,8 +595,40 @@ automation:
         data:
           title: "Dimplex Wärmepumpe"
           message: >
-            Warmwasser Boost beendet, zurück auf
-            {{ states('input_number.dimplex_warmwasser_normal') }} °C
+            Warmwasser Boost beendet
+            ({{ states('sensor.dimplex_wp_temperatur_warmwasser') }} °C im Speicher)
+
+  # --- Boost Ziel erreicht ---
+  # Beendet den Boost, sobald der Speicher höchstens 1 K unter dem Ziel liegt.
+  # Ziel: bei Smart Grid die WW-Maximaltemperatur (5048), sonst die
+  # Boost-Temperatur. Die 1 K Abstand fangen ab, dass die WP knapp unter dem
+  # Ziel abschaltet und der Boost sonst bis zum Zeitlimit stehen bliebe.
+  # Der zweite Auslöser beendet einen Boost sofort wieder, wenn der Speicher
+  # beim Einschalten schon warm genug ist.
+  - id: dimplex_warmwasser_boost_ziel
+    alias: "Dimplex: Warmwasser Boost Ziel erreicht"
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: sensor.dimplex_wp_temperatur_warmwasser
+      - platform: state
+        entity_id: input_boolean.dimplex_warmwasser_boost
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: input_boolean.dimplex_warmwasser_boost
+        state: "on"
+      - condition: template
+        value_template: >
+          {% set ziel = states('sensor.dimplex_wp_warmwasser_max_raw') | float(55)
+             if is_state('input_select.dimplex_warmwasser_boost_methode', 'Smart Grid')
+             else states('input_number.dimplex_warmwasser_boost_temp') | float(60) %}
+          {{ has_value('sensor.dimplex_wp_temperatur_warmwasser')
+             and states('sensor.dimplex_wp_temperatur_warmwasser') | float(0) >= ziel - 1 }}
+    action:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.dimplex_warmwasser_boost
 
   # --- Boost-Zeitlimit ---
   # Beendet den Boost 2 Stunden nach dem Einschalten. Ein for:-Timer

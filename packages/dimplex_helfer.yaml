@@ -20,6 +20,19 @@
 # BEDIEN-HELFER
 # -----------------------------------------------------------------------------
 input_select:
+  # Wie der Warmwasser-Boost arbeitet, siehe docs/warmwasser-boost.md
+  #   Smart Grid: hält Smart Grid "grün" (Register 5167 = 11). Hebt eine
+  #               Warmwasser-Sperre aus dem WPM-Zeitprogramm auf; Ziel ist
+  #               die WW-Maximaltemperatur (Register 5048).
+  #   Sollwert:   ursprüngliche Methode, setzt den WW-Sollwert (5047) hoch.
+  #               Wirkt nicht während einer Warmwasser-Sperre.
+  dimplex_warmwasser_boost_methode:
+    name: "Dimplex Warmwasser Boost-Methode"
+    icon: mdi:swap-horizontal
+    options:
+      - Smart Grid
+      - Sollwert
+
   dimplex_betriebsmodus_steuerung:
     name: "Dimplex Betriebsmodus Steuerung"
     icon: mdi:home-thermometer-outline

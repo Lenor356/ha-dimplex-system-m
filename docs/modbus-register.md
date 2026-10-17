@@ -70,6 +70,7 @@ im Heizbetrieb regelt. Der echte Rücklauf an der Wärmepumpe ist
 | Heizkurve Endpunkt | 5038 | °C |
 | Warmwasser-Solltemperatur | 5047 | °C |
 | Heizkreis 1 Absenkung/Anhebung | 5065 | 0 Normal, 1 Absenkung, 2 Anhebung |
+| Smart Grid (Warmwasser-Boost) | 5167 | 0 normal, 11 grün, 12 rot. Fällt nach spätestens 60 s von selbst auf 0, siehe [`warmwasser-boost.md`](warmwasser-boost.md) |
 
 Geänderte Heizkurvenwerte übernimmt die Wärmepumpe erst nach etwa 1,5 bis 3,5 Minuten in den
 Sollwert.
@@ -139,6 +140,7 @@ Adresse. „Abfrage" ist das `scan_interval` in Sekunden.
 | 5036 | Holding | uint16 | − 19 | K | 199 | `sensor.dimplex_wp_heizkurve_parallelverschiebung_lesen` |
 | 5038 | Holding | uint16 | – | °C | 300 | `sensor.dimplex_wp_heizkurve_endpunkt_lesen` |
 | 5047 | Input | int16 | – | °C | 191 | `sensor.dimplex_wp_temperatur_warmwasser_soll_lesen` |
+| 5048 | Holding | int16 | – | °C | 307 | `sensor.dimplex_wp_warmwasser_max_raw` |
 | 5065 | Holding | uint16 | – | – | 197 | `sensor.dimplex_wp_hk1_betriebsverschiebung_raw` |
 | 5096 | Input | uint16 | – | kWh | 641 | `sensor.dimplex_wp_waermemenge_heizen_1_4` |
 | 5097 | Input | uint16 | – | kWh | 643 | `sensor.dimplex_wp_waermemenge_heizen_5_8` |
@@ -149,7 +151,8 @@ Adresse. „Abfrage" ist das `scan_interval` in Sekunden.
 | 5127 | Input | uint16 | – | kWh | 673 | `sensor.dimplex_wp_umweltenergie_1_4` |
 | 5128 | Input | uint16 | – | kWh | 677 | `sensor.dimplex_wp_umweltenergie_5_8` |
 | 5129 | Input | uint16 | – | kWh | 683 | `sensor.dimplex_wp_umweltenergie_9_12` |
-| 5167 | Input | uint16 | – | – | 311 | `sensor.dimplex_smart_grid` |
+| 5145 | Holding | int16 | – | °C | 311 | `sensor.dimplex_wp_warmwasser_min_raw` |
+| 5167 | Input | uint16 | – | – | 61 | `sensor.dimplex_smart_grid` |
 | 5168 | Input | uint16 | × 0,01 | kW | 31 | `sensor.dimplex_wp_leistung_thermisch` |
 | 5170 | Input | uint16 | × 0,01 | kW | 37 | `sensor.dimplex_wp_leistung_elektrisch` |
 | 6473 | Input | uint16 | – | L/h | 41 | `sensor.dimplex_wp_volumenstrom` |

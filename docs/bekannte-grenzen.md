@@ -17,7 +17,8 @@ Erfahrung. Register können anders belegt sein.
   Schwellen sind Schätzwerte.
 - **`dimplex_helfer.yaml`.** Die Datei bildet Helfer nach, die in der Ursprungsanlage über die
   Oberfläche angelegt sind. Als YAML lief sie noch nicht im Dauerbetrieb.
-- **Smart-Grid-Register 7663.** Nur gelesen.
+- **Smart-Grid-Register 7663.** Nur gelesen. Geschrieben wird für den Warmwasser-Boost
+  Register 5167 (getestet, siehe [`warmwasser-boost.md`](warmwasser-boost.md)).
 - **Kühlbetrieb.** Nicht getestet. Der Modus „Kühlen" fehlt bewusst in der Auswahlliste.
 - **Volumenstrom-Überwachung.** Nicht gebaut. Der Durchfluss liegt je nach Betriebszustand
   zwischen rund 600 und 2600 l/h; für eine sinnvolle Schwelle fehlen Daten aus einer Heizsaison.
@@ -56,6 +57,8 @@ Im Dashboard verschwinden die zugehörigen Kacheln in dieser Zeit.
 Deshalb:
 
 - Der Warmwasser-Boost endet bei einem Neustart sofort, statt für immer aktiv zu bleiben.
+  Bei der Methode „Smart Grid" fällt der WPM eine Minute nach dem letzten Schreiben von selbst
+  auf normal zurück.
 - Störmeldung und Druckwarnung haben zusätzlich eine tägliche Erinnerung um 9 Uhr.
 - Der Sollwert-Wächter vergleicht alle 10 Minuten zustandslos, statt sich auf einen Timer zu
   verlassen.

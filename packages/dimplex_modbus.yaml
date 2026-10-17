@@ -97,13 +97,42 @@ modbus:
         data_type: uint16
         scan_interval: 307
 
-      # Smart-Grid-Modus: 0 = Hardware-Eingänge, 10-13 = Software-Stufen. Nur gelesen.
+      # Smart-Grid-Modus: 0 = Hardware-Eingänge/gelb, 11 = grün, 12 = rot.
+      # Der Warmwasser-Boost (Methode "Smart Grid") schreibt hier 11 hinein.
+      # Der WPM setzt den Wert nach spätestens 60 s selbst auf 0 zurück.
       - name: Dimplex Smart Grid
         unique_id: dimplex_smart_grid_5167
         slave: 1
         address: 5167
         input_type: input
         data_type: uint16
+        scan_interval: 61
+
+      # P_WW_SOLLAB = Warmwasser-Maximaltemperatur. Gilt als Warmwasser-Ziel,
+      # solange Smart Grid "grün" aktiv ist. Ganze °C, ohne Skalierung.
+      # Wird nur gelesen; einstellen am Display (Anlagenparameter Warmwasser).
+      - name: Dimplex_WP Warmwasser_Max_Raw
+        unique_id: dimplex_wp_warmwasser_max_raw
+        slave: 1
+        address: 5048
+        input_type: holding
+        data_type: int16
+        unit_of_measurement: "°C"
+        device_class: temperature
+        precision: 0
+        scan_interval: 307
+
+      # P_WW_MIN_TEMP = Warmwasser-Minimaltemperatur. Gilt während einer
+      # Warmwasser-Sperre (Zeitprogramm) und bei Smart Grid "rot".
+      - name: Dimplex_WP Warmwasser_Min_Raw
+        unique_id: dimplex_wp_warmwasser_min_raw
+        slave: 1
+        address: 5145
+        input_type: holding
+        data_type: int16
+        unit_of_measurement: "°C"
+        device_class: temperature
+        precision: 0
         scan_interval: 311
 
       # --- STATUS- UND MELDECODES ---------------------------------------------
