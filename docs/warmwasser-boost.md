@@ -9,7 +9,7 @@ er nutzt, legt `input_select.dimplex_warmwasser_boost_methode` fest.
 | Schreibt | Register 5167 = 11 („grün"), alle 30 s neu | Register 5047 (WW-Solltemperatur) |
 | Ziel | WW-Maximaltemperatur, Register 5048 (am Display einstellen) | `input_number.dimplex_warmwasser_boost_temp` |
 | Wirkt während einer Warmwasser-Sperre | ja | nein |
-| Ende | Ziel erreicht, Schalter aus oder nach 2 h | Ziel erreicht, Schalter aus oder nach 2 h |
+| Ende | Ladung fertig, keine Ladung nach 5 min, Schalter aus oder nach 2 h | ebenso |
 
 ## Warum Smart Grid
 
@@ -34,8 +34,16 @@ Die Sperrzeiten bleiben dabei unverändert im WPM und lassen sich weiter am Disp
   Schreibbefehl startet nur eine kurze Ladung. Das Skript `dimplex_warmwasser_boost_smartgrid`
   schreibt „grün" deshalb alle 30 s neu, solange der Boost an ist. Bricht Home Assistant ab
   (Neustart, Absturz), fällt der WPM nach einer Minute von selbst auf normal zurück.
+- **Vorlauf und Rücklauf an der Wärmepumpe steigen beim Laden auf 50–60 °C.** Das ist bei
+  jeder Warmwasser-Ladung so, nicht nur beim Boost: Die Heizungspumpe M13 ist dann aus, das
+  heiße Wasser geht nur durch den Speicher. In die Fußbodenheizung gelangt es nicht.
 - **„Grün" hebt auch den Heizungs-Sollwert an**, im Test um 2 K. Für einen Boost von einer
   bis zwei Stunden ist das unerheblich.
+- **Die Wärmepumpe lädt nur, wenn der Speicher um ihre Hysterese unter dem Ziel liegt.** Im
+  Test startete bei 50,6 °C und Ziel 54,5 °C keine Ladung, stattdessen heizte die WP wegen
+  der Anhebung durch „grün" das Haus. Deshalb beendet `Boost Ziel erreicht` den Boost nach
+  5 min, wenn bis dahin keine Warmwasser-Anforderung kam, und sonst, sobald die Anforderung
+  wieder ausgeht.
 - **Ziel ist 5048, nicht die Boost-Temperatur.** 5048 wird nur gelesen und im Dashboard als
   „Boost-Ziel" angezeigt. Ändern am Display des WPM.
 - Ohne Warmwasser-Sperre im WPM bringt Smart Grid gegenüber der Sollwert-Methode nur einen

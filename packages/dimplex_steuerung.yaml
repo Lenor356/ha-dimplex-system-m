@@ -599,32 +599,59 @@ automation:
             ({{ states('sensor.dimplex_wp_temperatur_warmwasser') }} °C im Speicher)
 
   # --- Boost Ziel erreicht ---
-  # Beendet den Boost, sobald der Speicher höchstens 1 K unter dem Ziel liegt.
-  # Ziel: bei Smart Grid die WW-Maximaltemperatur (5048), sonst die
-  # Boost-Temperatur. Die 1 K Abstand fangen ab, dass die WP knapp unter dem
-  # Ziel abschaltet und der Boost sonst bis zum Zeitlimit stehen bliebe.
-  # Der zweite Auslöser beendet einen Boost sofort wieder, wenn der Speicher
-  # beim Einschalten schon warm genug ist.
+  # Beendet den Boost, wenn die Wärmepumpe mit dem Laden fertig ist oder gar
+  # nicht erst lädt. Maßgeblich ist die Warmwasser-Anforderung der WP selbst,
+  # nicht eine eigene Temperaturschwelle: Die WP startet eine Ladung erst,
+  # wenn der Speicher um ihre Hysterese unter dem Ziel liegt (Test: bei 50,6 °C
+  # und Ziel 54,5 °C keine Ladung). Ohne diese Automation bliebe der Boost
+  # dann 2 h an, und "grün" hebt währenddessen den Heizungs-Sollwert um 2 K.
+  #   fertig:     Anforderung Warmwasser geht 1 min lang aus (Ladung beendet)
+  #   keine:      5 min nach dem Einschalten noch keine Anforderung
+  #   temperatur: Speicher höchstens 1 K unter dem Ziel (Rückfallebene)
   - id: dimplex_warmwasser_boost_ziel
     alias: "Dimplex: Warmwasser Boost Ziel erreicht"
     mode: single
     trigger:
       - platform: state
-        entity_id: sensor.dimplex_wp_temperatur_warmwasser
+        entity_id: binary_sensor.dimplex_wp_anforderung_warmwasser
+        from: "on"
+        to: "off"
+        for: "00:01:00"
+        id: fertig
       - platform: state
         entity_id: input_boolean.dimplex_warmwasser_boost
         to: "on"
+        for: "00:05:00"
+        id: keine
+      - platform: state
+        entity_id: sensor.dimplex_wp_temperatur_warmwasser
+        id: temperatur
     condition:
       - condition: state
         entity_id: input_boolean.dimplex_warmwasser_boost
         state: "on"
-      - condition: template
-        value_template: >
-          {% set ziel = states('sensor.dimplex_wp_warmwasser_max_raw') | float(55)
-             if is_state('input_select.dimplex_warmwasser_boost_methode', 'Smart Grid')
-             else states('input_number.dimplex_warmwasser_boost_temp') | float(60) %}
-          {{ has_value('sensor.dimplex_wp_temperatur_warmwasser')
-             and states('sensor.dimplex_wp_temperatur_warmwasser') | float(0) >= ziel - 1 }}
+      - condition: or
+        conditions:
+          - condition: trigger
+            id: fertig
+          - condition: and
+            conditions:
+              - condition: trigger
+                id: keine
+              - condition: state
+                entity_id: binary_sensor.dimplex_wp_anforderung_warmwasser
+                state: "off"
+          - condition: and
+            conditions:
+              - condition: trigger
+                id: temperatur
+              - condition: template
+                value_template: >
+                  {% set ziel = states('sensor.dimplex_wp_warmwasser_max_raw') | float(55)
+                     if is_state('input_select.dimplex_warmwasser_boost_methode', 'Smart Grid')
+                     else states('input_number.dimplex_warmwasser_boost_temp') | float(60) %}
+                  {{ has_value('sensor.dimplex_wp_temperatur_warmwasser')
+                     and states('sensor.dimplex_wp_temperatur_warmwasser') | float(0) >= ziel - 1 }}
     action:
       - action: input_boolean.turn_off
         target:

@@ -7,6 +7,8 @@
 > setpoint and heating curve, a six-view dashboard and a live heating-curve chart.
 > Tested on exactly one unit (software M3.15). Documentation is in German.
 
+**Version 1.01** · [Änderungen](CHANGELOG.md)
+
 Home-Assistant-Konfiguration für eine Luft/Wasser-Wärmepumpe **Dimplex System M**, angebunden
 über Modbus TCP mit der **NWPM Touch-Erweiterung**. Das Projekt ist an einer einzelnen Anlage entstanden und wird hier so
 veröffentlicht, wie es dort läuft. Wie die Register gefunden und die Teile gebaut wurden, steht
